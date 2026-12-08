@@ -1,1 +1,0 @@
-# RideFar---Taxi-Booking-App
