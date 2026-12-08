@@ -1,5 +1,0 @@
-Mayaro|40
-Rio Claro|30
-Guayaguayare|50
-San Fernando|120
-Port of Spain|250
