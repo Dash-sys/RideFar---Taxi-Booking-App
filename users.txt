@@ -1,3 +1,0 @@
-admin|admin@taxi.com|admin123|Administrator|-|-
-customer|fake123@outlook.com|20071806|Bob Watkins|123 Fake Street Diddy Village|420-6967
-customer|fake12345@outlook.com|Diddy67|Sean Combs|453 Markham 67 Road|8025531
