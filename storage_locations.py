@@ -1,98 +1,112 @@
-# This File is to read and write the data stored in the SQLite "Database"
-# Only this file needs to know that SQLite is used. main.py just calls the load and save functions.
+#This File is to read and Write the corresponding text files found in the "Database"
+#Only this file will require changes when moving from text storage to Database Storage in SQlite3
 
 import os
-import sqlite3
-from objects import Traveler, Driver, Admin, Destination, Booking, Payment
+from objects import Traveler, Driver, Admin, Vehicle_Details, Destination, Booking
 
-Database_Folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Database")
-Database_File = os.path.join(Database_Folder, "Taxi.db")
+Database_Folder = os.path.join(os.path.dirname(__file__), "Database")
 
-# The name of each table in the database (these used to be the text file names)
-Accounts_File = "Accounts"
-Destinations_File = "Destinations"
-Bookings_File = "Bookings"
-Payments_File = "Payments"
+Accounts_File = "Accounts.txt"
+Details_File = "Vehicle_Details.txt"
+Destinations_File = "Destinations.txt"
+Bookings_File = "Bookings.txt"
 
+def file_read(FileName):
+    path = os.path.join(Database_Folder, FileName)
+    file = open(path, "a") # The "a" syntax creates the file if it is not there
+    file.close()
 
-def database_connect():
-    if not os.path.exists(Database_Folder):
-        os.makedirs(Database_Folder)
-    return sqlite3.connect(Database_File)
+    File_Data = []
+    file = open(path, "r")
+    for Data in file:
+        Data = Data.strip()
+        if Data != "":
+            File_Data.append(Data)
+    file.close()
+    return File_Data
 
-def create_Tables():
-    #Creates the tables if they are not there yet (so this is safe to run every time)
-    Connection = database_connect()
-    Connection.executescript("""
-        CREATE TABLE IF NOT EXISTS Accounts (
-            LevelOfClearance TEXT, DisplayName TEXT PRIMARY KEY, IDKey TEXT,
-            FirstName TEXT, LastName TEXT, ContactNumber TEXT, EmailAddress TEXT, HomeAddress TEXT,
-            DriversPermitID TEXT, RegisteredVehicle TEXT, LicensePlate TEXT
-        );
-        CREATE TABLE IF NOT EXISTS Destinations (
-            LocationName TEXT PRIMARY KEY, CostOfTravel INTEGER
-        );
-        CREATE TABLE IF NOT EXISTS Bookings (
-            Request_ID INTEGER PRIMARY KEY, Traveler_DisplayName TEXT, Driver_DisplayName TEXT,
-            PickupLocation TEXT, Destination TEXT, Cost INTEGER, TravelDate TEXT, TravelTime TEXT,
-            Booking_Status TEXT
-        );
-        CREATE TABLE IF NOT EXISTS Payments (
-            Payment_ID INTEGER PRIMARY KEY, Request_ID INTEGER, Amount INTEGER, Method TEXT,
-            Payment_Status TEXT
-        );
-    """)
-    Connection.commit()
-    Connection.close()
+def file_write(FileName, File_Data):
+    path = os.path.join(Database_Folder, FileName)
+    file = open(path, "w") # The "w" syntax allows editing of the data
+    for Data in File_Data:
+        file.write(Data + "\n")
 
-def file_save(TableName, stored_data):
-    #Rewrites the whole table using the "database_row" method we made in objects.py
-    Connection = database_connect()
-    Connection.execute("DELETE FROM " + TableName)
+    file.close()
+
+def file_save(FileName, stored_data):
+    #This uses the "file_write" method we made in objects.py
+    File_Data = []
     for values in stored_data:
-        Row = values.database_row()
-        Placeholders = ",".join("?" * len(Row))
-        Connection.execute("INSERT INTO " + TableName + " VALUES (" + Placeholders + ")", Row)
-    Connection.commit()
-    Connection.close()
-
-def file_read(TableName):
-    #Gives back every row of the table (in the order they were saved)
-    Connection = database_connect()
-    Rows = Connection.execute("SELECT * FROM " + TableName + " ORDER BY rowid").fetchall()
-    Connection.close()
-    return Rows
+        File_Data.append(values.file_write())
+    file_write(FileName, File_Data)
 
 def load_Accounts():
     Accounts = []
-    for Data_Parts in file_read(Accounts_File):
+
+    for Data in file_read(Accounts_File):
+        Data_Parts = Data.split("|")
         LevelOfClearance = Data_Parts[0]
-        Common = Data_Parts[1:8] # username, password, first, last, contact, email, address
+
         if LevelOfClearance == "Traveler":
-            Accounts.append(Traveler(*Common))
+            Accounts.append(
+                Traveler(
+                    Data_Parts[1],  
+                    Data_Parts[2],  
+                    Data_Parts[3],  
+                    Data_Parts[4],  
+                    Data_Parts[6],  
+                    Data_Parts[5],  
+                    Data_Parts[7]   
+                )
+            )
         elif LevelOfClearance == "Driver":
-            Accounts.append(Driver(*Common, Data_Parts[8], Data_Parts[9], Data_Parts[10]))
+            Accounts.append(
+                Driver(
+                    Data_Parts[1], Data_Parts[2], Data_Parts[3],
+                    Data_Parts[4], Data_Parts[5], Data_Parts[6],
+                    Data_Parts[7], Data_Parts[8], Data_Parts[9]
+                )
+            )
+
         elif LevelOfClearance == "Administrator":
-            Accounts.append(Admin(*Common))
+            Accounts.append(
+                Admin(
+                    Data_Parts[1], Data_Parts[2],
+                    Data_Parts[3], Data_Parts[4]
+                )
+            )
+
     return Accounts
+
+
+def load_RegisteredVehicles():
+    RegisteredVehicles = []
+    for Data in file_read(Details_File):
+        Data_Parts = Data.split("|")
+        RegisteredVehicles.append(Vehicle_Details(Data_Parts[0], Data_Parts[1], Data_Parts[2], Data_Parts[3]))
+    return RegisteredVehicles
 
 def load_Destinations():
     Destinations = []
-    for Data_Parts in file_read(Destinations_File):
-        Destinations.append(Destination(Data_Parts[0], Data_Parts[1]))
+
+    print("Reading destinations...")
+
+    for Data in file_read(Destinations_File):
+        print("Loaded line:", Data)
+
+        Data_Parts = Data.split("|")
+        Destinations.append(
+            Destination(Data_Parts[0], Data_Parts[1])
+        )
+
+    print("Total destinations loaded:", len(Destinations))
     return Destinations
 
 def load_Bookings():
     Bookings = []
-    for Data_Parts in file_read(Bookings_File):
-        Bookings.append(Booking(*Data_Parts))
+    for Data in file_read(Bookings_File):
+        Data_Parts = Data.split("|")
+        Bookings.append(Booking(int(Data_Parts[0], Data_Parts[1], Data_Parts[2], Data_Parts[3], Data_Parts[4], int(Data_Parts[5]), Data_Parts[6])))
     return Bookings
 
-def load_Payments():
-    Payments = []
-    for Data_Parts in file_read(Payments_File):
-        Payments.append(Payment(*Data_Parts))
-    return Payments
 
-
-create_Tables() # runs once when this file is imported
