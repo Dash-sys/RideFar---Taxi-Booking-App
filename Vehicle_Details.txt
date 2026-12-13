@@ -1,0 +1,3 @@
+Tesla Model 3 Performance|Tesla|4|VehicleOwner: VehicleOwner: Dave
+Toyota|Toyota Prius|4|VehicleOwner: Dave
+Lamborghini|Lamborghini Urus SE|4|VehicleOwner: Doug
