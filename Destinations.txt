@@ -1,7 +1,0 @@
-Port of Spain|25
-San Fernando|20
-Chaguanas|15
-Arima|18
-Point Fortin|35
-Sangre Grande|22
-Tunapuna|12
